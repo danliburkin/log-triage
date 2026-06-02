@@ -1,0 +1,17 @@
+2026-06-02 14:21:58,402 INFO  [risk-engine] [http-nio-8080-exec-7] Received exposure recalculation request batch_id=EOD-20260602 accounts=4821
+2026-06-02 14:21:58,944 INFO  [risk-engine] [pool-2-thread-3] Acquired DB connection (active=18/20) from HikariPool-1
+2026-06-02 14:22:00,113 INFO  [risk-engine] [pool-2-thread-5] Acquired DB connection (active=20/20) from HikariPool-1
+2026-06-02 14:22:30,118 WARN  [risk-engine] [pool-2-thread-9] HikariPool-1 - Connection is not available, request timed out after 30000ms
+2026-06-02 14:22:30,121 ERROR [risk-engine] [pool-2-thread-9] Failed to compute exposure for account_id=99213
+java.sql.SQLTransientConnectionException: HikariPool-1 - Connection is not available, request timed out after 30000ms
+	at com.zaxxer.hikari.pool.HikariPool.createTimeoutException(HikariPool.java:696)
+	at com.zaxxer.hikari.pool.HikariPool.getConnection(HikariPool.java:197)
+	at com.acme.risk.dao.ExposureDao.loadPositions(ExposureDao.java:88)
+	at com.acme.risk.service.ExposureService.recalc(ExposureService.java:154)
+	at com.acme.risk.batch.EodWorker.run(EodWorker.java:61)
+2026-06-02 14:22:31,540 WARN  [risk-engine] [pool-2-thread-11] HikariPool-1 - Connection is not available, request timed out after 30000ms
+2026-06-02 14:22:32,007 ERROR [risk-engine] [pool-2-thread-11] Failed to compute exposure for account_id=99287
+2026-06-02 14:22:45,233 WARN  [risk-engine] [HikariPool-1 housekeeper] HikariPool-1 - Thread starvation or clock leap detected (housekeeper delta=15s302ms)
+2026-06-02 14:23:02,889 INFO  [risk-engine] [pool-2-thread-3] Slow query: SELECT * FROM risk_positions WHERE account_id = ? (28114 ms)
+2026-06-02 14:23:10,455 ERROR [risk-engine] [http-nio-8080-exec-7] Batch EOD-20260602 aborted: 1342/4821 accounts failed with connection timeouts
+2026-06-02 14:23:10,460 INFO  [risk-engine] [http-nio-8080-exec-7] Returning HTTP 500 to caller eod-scheduler

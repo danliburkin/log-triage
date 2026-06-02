@@ -1,0 +1,570 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Log Triage</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600&family=Syne:wght@400;700;800&display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg: #0d0f14;
+      --surface: #141720;
+      --surface2: #1c2030;
+      --border: #2a2f45;
+      --accent: #00e5a0;
+      --accent2: #4d8fff;
+      --text: #e2e8f0;
+      --muted: #64748b;
+      --error: #ff4d6d;
+      --mono: 'JetBrains Mono', monospace;
+      --sans: 'Syne', sans-serif;
+    }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--sans);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    header {
+      border-bottom: 1px solid var(--border);
+      padding: 1.5rem 2rem;
+      display: flex;
+      align-items: center;
+      gap: 1rem;
+      background: var(--surface);
+    }
+
+    .logo {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+    }
+
+    .logo-icon {
+      width: 36px;
+      height: 36px;
+      background: var(--accent);
+      border-radius: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: var(--mono);
+      font-size: 0.75rem;
+      font-weight: 600;
+      color: #0d0f14;
+      flex-shrink: 0;
+    }
+
+    h1 {
+      font-size: 1.25rem;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      color: var(--text);
+    }
+
+    .tagline {
+      font-family: var(--mono);
+      font-size: 0.7rem;
+      color: var(--muted);
+      margin-left: auto;
+    }
+
+    main {
+      flex: 1;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 0;
+      height: calc(100vh - 73px);
+    }
+
+    .panel {
+      display: flex;
+      flex-direction: column;
+      border-right: 1px solid var(--border);
+      overflow: hidden;
+    }
+
+    .panel:last-child { border-right: none; }
+
+    .panel-header {
+      padding: 1rem 1.5rem;
+      border-bottom: 1px solid var(--border);
+      background: var(--surface);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-shrink: 0;
+    }
+
+    .panel-title {
+      font-family: var(--mono);
+      font-size: 0.75rem;
+      color: var(--accent);
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+    }
+
+    .mode-toggle {
+      display: flex;
+      gap: 0.25rem;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 3px;
+    }
+
+    .mode-btn {
+      font-family: var(--mono);
+      font-size: 0.7rem;
+      padding: 0.3rem 0.75rem;
+      border: none;
+      border-radius: 4px;
+      cursor: pointer;
+      background: transparent;
+      color: var(--muted);
+      transition: all 0.15s;
+      font-weight: 600;
+    }
+
+    .mode-btn.active {
+      background: var(--accent);
+      color: #0d0f14;
+    }
+
+    .panel-body {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      padding: 1rem 1.5rem;
+      gap: 1rem;
+    }
+
+    .drop-zone {
+      border: 2px dashed var(--border);
+      border-radius: 8px;
+      padding: 1rem;
+      text-align: center;
+      cursor: pointer;
+      transition: all 0.2s;
+      font-family: var(--mono);
+      font-size: 0.72rem;
+      color: var(--muted);
+      flex-shrink: 0;
+    }
+
+    .drop-zone:hover, .drop-zone.drag-over {
+      border-color: var(--accent);
+      color: var(--accent);
+      background: rgba(0, 229, 160, 0.04);
+    }
+
+    .drop-zone input[type="file"] {
+      display: none;
+    }
+
+    .error-input {
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      color: var(--text);
+      font-family: var(--mono);
+      font-size: 0.8rem;
+      padding: 0.7rem 1rem;
+      outline: none;
+      transition: border-color 0.2s;
+      flex-shrink: 0;
+    }
+
+    .error-input:focus { border-color: var(--accent2); }
+    .error-input::placeholder { color: var(--muted); }
+
+    textarea {
+      flex: 1;
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      color: var(--text);
+      font-family: var(--mono);
+      font-size: 0.8rem;
+      line-height: 1.6;
+      padding: 1rem;
+      resize: none;
+      outline: none;
+      transition: border-color 0.2s;
+    }
+
+    textarea:focus { border-color: var(--accent2); }
+    textarea::placeholder { color: var(--muted); }
+
+    .context-section {
+      display: none;
+      flex-direction: column;
+      gap: 0.5rem;
+      flex-shrink: 0;
+      max-height: 35%;
+    }
+
+    .context-section.visible { display: flex; }
+
+    .context-label {
+      font-family: var(--mono);
+      font-size: 0.68rem;
+      color: var(--accent2);
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+    }
+
+    .context-section textarea {
+      flex: 1;
+      min-height: 120px;
+    }
+
+    .run-btn {
+      font-family: var(--mono);
+      font-size: 0.8rem;
+      font-weight: 600;
+      padding: 0.75rem 1.5rem;
+      background: var(--accent);
+      color: #0d0f14;
+      border: none;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: all 0.2s;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.5rem;
+      flex-shrink: 0;
+    }
+
+    .run-btn:hover { background: #00ffb3; transform: translateY(-1px); }
+    .run-btn:active { transform: translateY(0); }
+    .run-btn:disabled { background: var(--border); color: var(--muted); cursor: not-allowed; transform: none; }
+
+    .spinner {
+      width: 14px;
+      height: 14px;
+      border: 2px solid #0d0f14;
+      border-top-color: transparent;
+      border-radius: 50%;
+      animation: spin 0.6s linear infinite;
+      display: none;
+    }
+
+    .run-btn.loading .spinner { display: block; }
+    .run-btn.loading .btn-text { display: none; }
+
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    .output-panel {
+      background: var(--bg);
+    }
+
+    .output-body {
+      flex: 1;
+      overflow-y: auto;
+      padding: 1.5rem;
+      font-size: 0.9rem;
+      line-height: 1.75;
+    }
+
+    .placeholder {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      height: 100%;
+      gap: 1rem;
+      color: var(--muted);
+      text-align: center;
+    }
+
+    .placeholder-icon {
+      font-size: 2.5rem;
+      opacity: 0.3;
+    }
+
+    .placeholder p {
+      font-family: var(--mono);
+      font-size: 0.75rem;
+      max-width: 240px;
+    }
+
+    .output-content { display: none; }
+    .output-content.visible { display: block; }
+
+    /* Markdown rendering */
+    .output-body h1, .output-body h2, .output-body h3 {
+      font-family: var(--sans);
+      font-weight: 700;
+      margin: 1.5rem 0 0.75rem;
+      color: var(--accent);
+    }
+
+    .output-body h1 { font-size: 1.2rem; margin-top: 0; }
+    .output-body h2 { font-size: 1rem; color: var(--accent2); }
+    .output-body h3 { font-size: 0.9rem; color: var(--text); }
+
+    .output-body p { margin-bottom: 0.75rem; color: #cbd5e1; }
+
+    .output-body strong {
+      color: var(--text);
+      font-weight: 700;
+    }
+
+    .output-body code {
+      font-family: var(--mono);
+      font-size: 0.78rem;
+      background: var(--surface2);
+      padding: 0.1em 0.4em;
+      border-radius: 4px;
+      color: var(--accent);
+    }
+
+    .output-body ul, .output-body ol {
+      padding-left: 1.5rem;
+      margin-bottom: 0.75rem;
+      color: #cbd5e1;
+    }
+
+    .output-body li { margin-bottom: 0.35rem; }
+
+    .error-msg {
+      color: var(--error);
+      font-family: var(--mono);
+      font-size: 0.8rem;
+      background: rgba(255, 77, 109, 0.08);
+      border: 1px solid rgba(255, 77, 109, 0.2);
+      border-radius: 8px;
+      padding: 1rem;
+    }
+
+    .copy-btn {
+      font-family: var(--mono);
+      font-size: 0.68rem;
+      padding: 0.3rem 0.75rem;
+      background: transparent;
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      color: var(--muted);
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+
+    .copy-btn:hover { border-color: var(--accent); color: var(--accent); }
+
+    ::-webkit-scrollbar { width: 4px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 4px; }
+
+    @media (max-width: 768px) {
+      main { grid-template-columns: 1fr; height: auto; }
+      .panel { height: 50vh; }
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="logo">
+    <div class="logo-icon">LOG</div>
+    <h1>Log Triage</h1>
+  </div>
+  <span class="tagline">powered by Claude · root cause in plain English</span>
+</header>
+
+<main>
+  <!-- Input Panel -->
+  <div class="panel">
+    <div class="panel-header">
+      <span class="panel-title">Input</span>
+      <div class="mode-toggle">
+        <button class="mode-btn active" data-mode="quick">Quick</button>
+        <button class="mode-btn" data-mode="context">+ Context</button>
+      </div>
+    </div>
+    <div class="panel-body">
+
+      <label class="drop-zone" id="dropZone">
+        <input type="file" id="fileInput" accept=".log,.txt,.out,.err,.json">
+        ↑ drop a log file or click to upload
+      </label>
+
+      <input class="error-input" id="errorInput" type="text"
+             placeholder="What went wrong? e.g. 'API returns 500 on checkout'">
+
+      <textarea id="logsInput" placeholder="Paste your logs here...
+Or drop a file above
+
+2026-06-02 14:22:01 ERROR [payment-svc] Unhandled exception processing order 8841
+2026-06-02 14:22:01 ERROR [payment-svc] java.lang.NullPointerException
+  at com.acme.pay.GatewayClient.charge(GatewayClient.java:142)
+  ..."></textarea>
+
+      <div class="context-section" id="contextSection">
+        <span class="context-label">System / Service Context</span>
+        <textarea id="contextInput" placeholder="Describe the system, services, and how they connect.
+Example:
+- payment-svc (Java/Spring) calls Stripe via GatewayClient
+- talks to orders-db (Postgres) and a Redis cache
+- deployed on k8s, 3 replicas behind an nginx ingress"></textarea>
+      </div>
+
+      <button class="run-btn" id="runBtn">
+        <div class="spinner"></div>
+        <span class="btn-text">▶ Triage logs</span>
+      </button>
+
+    </div>
+  </div>
+
+  <!-- Output Panel -->
+  <div class="panel output-panel">
+    <div class="panel-header">
+      <span class="panel-title">Root Cause</span>
+      <button class="copy-btn" id="copyBtn" style="display:none">Copy</button>
+    </div>
+    <div class="output-body" id="outputBody">
+      <div class="placeholder" id="placeholder">
+        <div class="placeholder-icon">⬡</div>
+        <p>Paste logs on the left and click Triage.</p>
+      </div>
+      <div class="output-content" id="outputContent"></div>
+    </div>
+  </div>
+</main>
+
+<script>
+  const modeButtons = document.querySelectorAll('.mode-btn');
+  const contextSection = document.getElementById('contextSection');
+  const runBtn = document.getElementById('runBtn');
+  const logsInput = document.getElementById('logsInput');
+  const errorInput = document.getElementById('errorInput');
+  const contextInput = document.getElementById('contextInput');
+  const outputContent = document.getElementById('outputContent');
+  const placeholder = document.getElementById('placeholder');
+  const copyBtn = document.getElementById('copyBtn');
+  const dropZone = document.getElementById('dropZone');
+  const fileInput = document.getElementById('fileInput');
+
+  let currentMode = 'quick';
+  let lastResult = '';
+
+  // Mode toggle
+  modeButtons.forEach(btn => {
+    btn.addEventListener('click', () => {
+      modeButtons.forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      currentMode = btn.dataset.mode;
+      contextSection.classList.toggle('visible', currentMode === 'context');
+    });
+  });
+
+  // File drop / upload
+  dropZone.addEventListener('dragover', e => {
+    e.preventDefault();
+    dropZone.classList.add('drag-over');
+  });
+
+  dropZone.addEventListener('dragleave', () => dropZone.classList.remove('drag-over'));
+
+  dropZone.addEventListener('drop', e => {
+    e.preventDefault();
+    dropZone.classList.remove('drag-over');
+    const file = e.dataTransfer.files[0];
+    if (file) readFile(file);
+  });
+
+  fileInput.addEventListener('change', () => {
+    if (fileInput.files[0]) readFile(fileInput.files[0]);
+  });
+
+  function readFile(file) {
+    const reader = new FileReader();
+    reader.onload = e => { logsInput.value = e.target.result; };
+    reader.readAsText(file);
+  }
+
+  // Run
+  runBtn.addEventListener('click', async () => {
+    const logs = logsInput.value.trim();
+    const error = errorInput.value.trim();
+    const context = contextInput.value.trim();
+
+    if (!logs) { showError('Please provide logs.'); return; }
+    if (currentMode === 'context' && !context) { showError('Please provide system/service context in context mode.'); return; }
+
+    runBtn.classList.add('loading');
+    runBtn.disabled = true;
+    placeholder.style.display = 'none';
+    outputContent.classList.remove('visible');
+    copyBtn.style.display = 'none';
+
+    try {
+      const res = await fetch('/triage', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ logs, error, context, mode: currentMode })
+      });
+
+      const data = await res.json();
+
+      if (data.error) { showError(data.error); return; }
+
+      lastResult = data.result;
+      outputContent.innerHTML = renderMarkdown(data.result);
+      outputContent.classList.add('visible');
+      copyBtn.style.display = 'block';
+
+    } catch (e) {
+      showError('Network error. Is the server running?');
+    } finally {
+      runBtn.classList.remove('loading');
+      runBtn.disabled = false;
+    }
+  });
+
+  function showError(msg) {
+    placeholder.style.display = 'none';
+    outputContent.innerHTML = `<div class="error-msg">⚠ ${msg}</div>`;
+    outputContent.classList.add('visible');
+    runBtn.classList.remove('loading');
+    runBtn.disabled = false;
+  }
+
+  // Minimal markdown renderer
+  function renderMarkdown(text) {
+    return text
+      .replace(/^### (.+)$/gm, '<h3>$1</h3>')
+      .replace(/^## (.+)$/gm, '<h2>$1</h2>')
+      .replace(/^# (.+)$/gm, '<h1>$1</h1>')
+      .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
+      .replace(/`([^`]+)`/g, '<code>$1</code>')
+      .replace(/^[\*\-] (.+)$/gm, '<li>$1</li>')
+      .replace(/(<li>.*<\/li>)/gs, '<ul>$1</ul>')
+      .replace(/\n\n/g, '</p><p>')
+      .replace(/^(?!<[hul])/gm, '')
+      .replace(/(.+?)(?=<h[123]>|<ul>|$)/gs, m => m.trim() ? `<p>${m.trim()}</p>` : '')
+      .replace(/<p><\/p>/g, '')
+      .replace(/<p>(<[hul])/g, '$1')
+      .replace(/(<\/[hul][^>]*>)<\/p>/g, '$1');
+  }
+
+  // Copy
+  copyBtn.addEventListener('click', () => {
+    navigator.clipboard.writeText(lastResult);
+    copyBtn.textContent = 'Copied!';
+    setTimeout(() => copyBtn.textContent = 'Copy', 1500);
+  });
+</script>
+</body>
+</html>
